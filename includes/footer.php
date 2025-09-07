@@ -46,11 +46,11 @@ if (!defined('APP_NAME')) {
           <div class="col-md-2 mb-4">
             <h5 class="fw-bold text-uppercase mb-3">Quick Links</h5>
             <ul class="list-unstyled">
-              <li><a href="<?php echo BASE_URL; ?>about.php" class="footer-link">About Us</a></li>
-              <li><a href="<?php echo BASE_URL; ?>faqs.php" class="footer-link">FAQs</a></li>
-              <li><a href="<?php echo BASE_URL; ?>privacy.php" class="footer-link">Privacy</a></li>
-              <li><a href="<?php echo BASE_URL; ?>terms.php" class="footer-link">Terms of Use</a></li>
-              <li><a href="<?php echo BASE_URL; ?>admin/login.php" class="footer-link">Admin Login</a></li>
+              <li><a href="about.php" class="footer-link">About Us</a></li>
+              <li><a href="faqs.php" class="footer-link">FAQs</a></li>
+              <li><a href="privacy.php" class="footer-link">Privacy</a></li>
+              <li><a href="terms.php" class="footer-link">Terms of Use</a></li>
+              <li><a href="admin/login.php" class="footer-link">Admin Login</a></li>
             </ul>
           </div>
 

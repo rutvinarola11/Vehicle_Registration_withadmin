@@ -1,15 +1,20 @@
 <?php
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+
 require_once __DIR__ . '/includes/db.php';
 require_once __DIR__ . '/includes/config.php';
 
-// Get vehicle ID
+// Get vehicle ID from URL
 $vehicle_id = isset($_GET['id']) ? intval($_GET['id']) : 0;
 if ($vehicle_id <= 0) {
     die("Invalid vehicle ID.");
 }
 
 // Fetch vehicle details + seller info
-$sql = "SELECT v.*, u.name AS seller_name, u.email AS seller_email, u.phone AS seller_phone, u.address AS seller_address 
+$sql = "SELECT v.*, u.name AS seller_name, u.email AS seller_email, 
+               u.phone AS seller_phone, u.address AS seller_address 
         FROM vehicles v 
         JOIN users u ON v.user_id = u.id 
         WHERE v.id = ?";
@@ -32,7 +37,6 @@ function safe($val, $default = '') {
 }
 
 // Helper for images
-// Helper for images
 function getImage($filename) {
     if ($filename && file_exists(__DIR__ . "/" . $filename)) {
         return $filename; // already includes uploads/vehicles/...
@@ -40,27 +44,45 @@ function getImage($filename) {
     return "uploads/no-image.png";
 }
 
-
 // Handle inquiry form submission
 $success_msg = $error_msg = "";
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $name    = trim($_POST['name']);
-    $email   = trim($_POST['email']);
-    $message = trim($_POST['message']);
+    $name    = trim($_POST['name'] ?? '');
+    $email   = trim($_POST['email'] ?? '');
+    $message = trim($_POST['message'] ?? '');
 
     if ($name && $email && $message) {
-        $stmt = $conn->prepare("INSERT INTO inquiries (vehicle_id, name, email, message) VALUES (?, ?, ?, ?)");
-        $stmt->bind_param("isss", $vehicle_id, $name, $email, $message);
-        if ($stmt->execute()) {
-            $success_msg = "✅ Your inquiry has been sent successfully!";
+        if (!isset($_SESSION['user_id'])) {
+            $error_msg = "⚠️ You must be logged in to send an inquiry.";
         } else {
-            $error_msg = "❌ Failed to send inquiry. Please try again.";
+            $user_id = (int) $_SESSION['user_id'];
+
+            // Prevent user from sending inquiry on their own vehicle
+            if ($user_id === (int) $vehicle['user_id']) {
+                $error_msg = "⚠️ You cannot send an inquiry on your own vehicle.";
+            } else {
+                $stmt = $conn->prepare("INSERT INTO inquiries 
+                    (user_id, vehicle_id, name, email, message) 
+                    VALUES (?, ?, ?, ?, ?)");
+                if ($stmt) {
+                    $stmt->bind_param("iisss", $user_id, $vehicle_id, $name, $email, $message);
+                    if ($stmt->execute()) {
+                        $success_msg = "✅ Your inquiry has been sent successfully!";
+                    } else {
+                        $error_msg = "❌ Failed to send inquiry. Please try again.";
+                    }
+                    $stmt->close();
+                } else {
+                    $error_msg = "❌ Database error. Please try again later.";
+                }
+            }
         }
     } else {
         $error_msg = "⚠️ All fields are required.";
     }
 }
 ?>
+
 <!DOCTYPE html>
 <html lang="en">
 <head>

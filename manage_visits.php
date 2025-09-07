@@ -40,7 +40,6 @@ while ($row = $result->fetch_assoc()) {
 }
 
 $query->close();
-$conn->close();
 ?>
 <!DOCTYPE html>
 <html lang="en">

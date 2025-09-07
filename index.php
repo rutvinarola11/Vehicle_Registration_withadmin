@@ -97,41 +97,62 @@ require_once __DIR__ . '/includes/config.php';
 <div class="tab-pane fade show active" id="newCars" role="tabpanel">
   <div class="row g-4">
     <?php
-    $cars = $conn->query("SELECT id, title, price, image, mileage, transmission 
-                          FROM vehicles 
-                          ORDER BY created_at DESC 
-                          LIMIT 6");
+if (isset($_SESSION['user_id'])) {
+    $uid = intval($_SESSION['user_id']);
+
+    // Fetch latest 3 new cars not posted by the current user
+    $cars = $conn->query("
+        SELECT id, brand, model, variant, trim, price, mileage, transmission, image1
+        FROM vehicles
+        WHERE user_id != $uid AND vehicle_condition = 'New'
+        ORDER BY created_at DESC
+        LIMIT 3
+    ");
+
     if ($cars && $cars->num_rows > 0) {
         while ($car = $cars->fetch_assoc()) {
-            if (preg_match('/^https?:\/\//', $car['image'])) {
-                $img = $car['image'];
-            } elseif (strpos($car['image'], 'uploads/') === 0) {
-                $img = $car['image'];
-            } else {
-                $img = "uploads/" . $car['image'];
+            // Build car title
+            $title = trim($car['brand'] . ' ' . $car['model'] . ' ' . $car['variant'] . ' ' . $car['trim']);
+            if (empty($title)) $title = "Car #" . $car['id'];
+
+            // Determine image path
+            $img = 'assets/img/no-car.png'; // default fallback
+            if (!empty($car['image1'])) {
+                if (preg_match('/^https?:\/\//', $car['image1'])) {
+                    $img = $car['image1'];
+                } elseif (strpos($car['image1'], 'uploads/') === 0) {
+                    $img = $car['image1'];
+                } else {
+                    $img = 'uploads/' . $car['image1'];
+                }
             }
 
+            // Output card
             echo "
             <div class='col-lg-4 col-md-6'>
-              <div class='card shadow-sm h-100'>
-                <img src='$img' class='card-img-top' alt='{$car['title']}'>
-                <div class='card-body'>
-                  <h5 class='card-title'>{$car['title']}</h5>
-                  <p class='card-text text-muted'>\$".number_format($car['price'])." · {$car['transmission']} · {$car['mileage']} km</p>
-                  <a href='vehicle_details.php?id={$car['id']}' class='btn btn-primary btn-sm'>View Details</a>
+                <div class='card shadow-sm h-100'>
+                    <img src='{$img}' class='card-img-top' alt='" . htmlspecialchars($title) . "'>
+                    <div class='card-body'>
+                        <h5 class='card-title'>" . htmlspecialchars($title) . "</h5>
+                        <p class='card-text text-muted'>
+                            ₹" . number_format($car['price']) . " · " . htmlspecialchars($car['transmission']) . " · " . htmlspecialchars($car['mileage']) . " km
+                        </p>
+                        <a href='vehicle_details.php?id={$car['id']}' class='btn btn-primary btn-sm'>View Details</a>
+                    </div>
                 </div>
-              </div>
             </div>";
         }
 
-        // ✅ Add View More link
+        // Add View More link
         echo "<div class='col-12 text-center mt-3'>
-                <a href='vehicles.php' class='btn btn-outline-primary'>View More New Cars</a>
+                <a href='new_cars.php' class='btn btn-outline-primary'>View More New Cars</a>
               </div>";
     } else {
         echo "<p class='text-center'>No cars available.</p>";
     }
-    ?>
+}
+?>
+
   </div>
 </div>
 
@@ -144,7 +165,7 @@ require_once __DIR__ . '/includes/config.php';
         $uid = intval($_SESSION['user_id']);
         $otherCars = $conn->query("SELECT id, brand, model, variant, trim, price, mileage, transmission, image1 
                                    FROM vehicles 
-                                   WHERE user_id != $uid 
+                                   WHERE user_id != $uid and vehicle_condition = 'used'
                                    ORDER BY created_at DESC 
                                    LIMIT 3");
 
